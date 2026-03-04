@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tindras German Crashcourse 🇩🇪</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1927;
+    --card: #22213a;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --accent5: #c77dff;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --border: rgba(255,255,255,0.08);
+    --wordle-correct: #538d4e;
+    --wordle-present: #b59f3b;
+    --wordle-absent: #3a3a3c;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  .bg-blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15; animation: blobmove 12s ease-in-out infinite alternate; }
+  .blob1 { width:500px; height:500px; background:#c77dff; top:-100px; left:-100px; }
+  .blob2 { width:400px; height:400px; background:#4d96ff; bottom:-100px; right:-100px; animation-delay:-4s; }
+  .blob3 { width:300px; height:300px; background:#ff6b6b; top:40%; left:50%; animation-delay:-8s; }
+  @keyframes blobmove { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(60px,40px) scale(1.15)} }
+
+  header { position:relative; z-index:10; text-align:center; padding:48px 20px 32px; }
+  h1 { font-family:'Playfair Display',serif; font-size:clamp(30px,6vw,62px); font-weight:900; background:linear-gradient(135deg,#fffffe 30%,#c77dff 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:fadedown 0.7s ease both; }
+  .subtitle { color:var(--muted); font-size:16px; margin-top:10px; animation:fadedown 0.7s ease both 0.15s; }
+  @keyframes fadedown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
+
+  nav { position:relative; z-index:10; display:flex; justify-content:center; gap:8px; flex-wrap:wrap; padding:20px 20px 36px; }
+  .tab-btn { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:10px 22px; border-radius:30px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.25s; }
+  .tab-btn:hover { border-color:var(--accent5); color:var(--text); }
+  .tab-btn.active { background:linear-gradient(135deg,#c77dff,#4d96ff); color:white; border-color:transparent; box-shadow:0 4px 20px rgba(199,125,255,0.35); }
+
+  main { position:relative; z-index:5; padding:0 20px 80px; max-width:860px; margin:0 auto; }
+  .section { display:none; }
+  .section.active { display:block; animation:fadein 0.4s ease; }
+  @keyframes fadein { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+  .section-title { font-family:'Playfair Display',serif; font-size:28px; margin-bottom:6px; }
+  .section-sub { color:var(--muted); font-size:14px; margin-bottom:30px; }
+
+  /* FLASHCARDS */
+  .fc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+  .fc-card { perspective:800px; height:160px; cursor:pointer; }
+  .fc-inner { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform 0.55s cubic-bezier(0.4,0,0.2,1); border-radius:18px; }
+  .fc-card.flipped .fc-inner { transform:rotateY(180deg); }
+  .fc-front,.fc-back { position:absolute; inset:0; border-radius:18px; backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; text-align:center; border:1px solid var(--border); }
+  .fc-front { background:var(--card); }
+  .fc-back { background:linear-gradient(135deg,#22213a,#1a1927); transform:rotateY(180deg); border-color:rgba(199,125,255,0.3); }
+  .fc-german { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; color:var(--accent5); }
+  .fc-category { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+  .fc-emoji { font-size:28px; margin-bottom:8px; }
+  .fc-english { font-size:14px; color:var(--text); font-weight:500; }
+  .fc-hint { font-size:11px; color:var(--muted); margin-top:4px; }
+  .flip-hint { text-align:center; color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .flip-hint span { color:var(--accent5); }
+  .cat-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+  .cat-btn { padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:var(--card); color:var(--muted); transition:all 0.2s; }
+  .cat-btn.active,.cat-btn:hover { background:var(--accent5); color:white; border-color:transparent; }
+
+  /* MULTIPLE CHOICE */
+  .mc-box { background:var(--card); border:1px solid var(--border); border-radius:24px; padding:36px; text-align:center; }
+  .pbar-wrap { background:rgba(255,255,255,0.08); border-radius:99px; height:6px; margin-bottom:28px; overflow:hidden; }
+  .pbar { height:100%; background:linear-gradient(90deg,#c77dff,#4d96ff); border-radius:99px; transition:width 0.4s; }
+  .mc-label { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  .mc-word { font-family:'Playfair Display',serif; font-size:clamp(28px,7vw,52px); font-weight:900; color:var(--accent5); margin-bottom:6px; }
+  .mc-pic { font-size:44px; margin:10px 0; }
+  .mc-options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; }
+  .mc-opt { background:var(--surface); border:2px solid var(--border); border-radius:14px; padding:14px; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.2s; color:var(--text); }
+  .mc-opt:hover:not(:disabled) { border-color:var(--accent5); background:rgba(199,125,255,0.1); }
+  .mc-opt.correct { border-color:var(--accent3)!important; background:rgba(107,203,119,0.15)!important; color:var(--accent3); }
+  .mc-opt.wrong { border-color:var(--accent1)!important; background:rgba(255,107,107,0.15)!important; color:var(--accent1); }
+  .mc-opt:disabled { cursor:default; }
+  .mc-fb { margin-top:18px; font-size:15px; font-weight:600; min-height:26px; }
+  .mc-fb.good { color:var(--accent3); }
+  .mc-fb.bad { color:var(--accent1); }
+  .mc-nav { display:flex; justify-content:space-between; align-items:center; margin-top:20px; }
+  .mc-score { font-size:13px; color:var(--muted); }
+  .btn-next { background:linear-gradient(135deg,#c77dff,#4d96ff); border:none; color:white; padding:12px 28px; border-radius:30px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; opacity:0; pointer-events:none; }
+  .btn-next.show { opacity:1; pointer-events:auto; }
+
+  /* WORDLE */
+  .wordle-wrap { max-width:520px; margin:0 auto; }
+  .wl-header { text-align:center; margin-bottom:16px; }
+  .wl-emoji { font-size:44px; margin-bottom:8px; }
+  .wl-label { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .wl-clue { font-family:'Playfair Display',serif; font-size:clamp(24px,5vw,38px); font-weight:900; color:var(--accent2); }
+  .wl-len { font-size:13px; color:var(--muted); margin-top:4px; }
+  .wl-legend { display:flex; gap:14px; justify-content:center; margin:12px 0; flex-wrap:wrap; }
+  .wl-li { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); }
+  .ltile { width:16px; height:16px; border-radius:3px; }
+  .ltile.c { background:var(--wordle-correct); }
+  .ltile.p { background:var(--wordle-present); }
+  .ltile.a { background:var(--wordle-absent); border:1px solid #555; }
+  .wl-progress { text-align:center; font-size:13px; color:var(--muted); margin-bottom:12px; }
+  .wl-grid { display:flex; flex-direction:column; align-items:center; gap:5px; margin-bottom:16px; }
+  .wl-row { display:flex; gap:5px; }
+  .wl-tile {
+    width:54px; height:54px; border:2px solid #3a3a4c; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Playfair Display',serif; font-size:22px; font-weight:700;
+    color:var(--text); text-transform:uppercase; transition:border-color 0.1s;
+    user-select:none;
+  }
+  .wl-tile.filled { border-color:#6b6b8a; animation:tilepop 0.1s ease; }
+  @keyframes tilepop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  .wl-tile[data-state="correct"] { background:var(--wordle-correct); border-color:var(--wordle-correct); color:white; animation:tileflip 0.5s ease; }
+  .wl-tile[data-state="present"] { background:var(--wordle-present); border-color:var(--wordle-present); color:white; animation:tileflip 0.5s ease; }
+  .wl-tile[data-state="absent"]  { background:var(--wordle-absent);  border-color:var(--wordle-absent);  color:white; animation:tileflip 0.5s ease; }
+  @keyframes tileflip { 0%{transform:rotateX(0)} 50%{transform:rotateX(-90deg)} 100%{transform:rotateX(0)} }
+  .wl-tile.shake { animation:shake 0.35s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)} }
+  .wl-tile.bounce { animation:tbounce 0.6s ease; }
+  @keyframes tbounce { 0%,100%{transform:translateY(0)} 40%{transform:translateY(-18px)} 65%{transform:translateY(-8px)} }
+  .wl-msg { text-align:center; font-size:15px; font-weight:600; min-height:26px; margin-bottom:10px; }
+  .wl-msg.good { color:var(--accent3); }
+  .wl-msg.bad { color:var(--accent1); }
+  .wl-next { display:none; margin:0 auto 20px; background:linear-gradient(135deg,#c77dff,#4d96ff); border:none; color:white; padding:12px 32px; border-radius:30px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+  .wl-next.show { display:block; }
+  .wl-keyboard { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .wl-krow { display:flex; gap:5px; }
+  .wl-key {
+    height:56px; min-width:36px; padding:0 5px; border-radius:6px; border:none;
+    background:#818384; color:white; font-family:'DM Sans',sans-serif;
+    font-size:13px; font-weight:700; cursor:pointer; transition:background 0.3s;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .wl-key.wide { min-width:56px; font-size:11px; }
+  .wl-key:hover { filter:brightness(1.15); }
+  .wl-key[data-state="correct"] { background:var(--wordle-correct); }
+  .wl-key[data-state="present"] { background:var(--wordle-present); }
+  .wl-key[data-state="absent"]  { background:var(--wordle-absent); }
+
+  /* BEAUTIFUL WORDS */
+  .bw-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
+  .bw-card { background:linear-gradient(135deg,var(--card),rgba(199,125,255,0.05)); border:1px solid rgba(199,125,255,0.2); border-radius:20px; padding:24px; text-align:center; cursor:pointer; transition:all 0.3s; }
+  .bw-card:hover { transform:translateY(-4px); border-color:rgba(199,125,255,0.5); box-shadow:0 12px 40px rgba(199,125,255,0.15); }
+  .bw-emoji { font-size:34px; margin-bottom:10px; }
+  .bw-german { font-family:'Playfair Display',serif; font-size:21px; font-weight:700; color:var(--accent5); }
+  .bw-translation { font-size:14px; color:var(--muted); margin-top:6px; display:none; }
+  .bw-translation.show { display:block; color:var(--text); }
+  .bw-mood { font-size:11px; color:rgba(199,125,255,0.5); margin-top:4px; letter-spacing:1px; text-transform:uppercase; display:none; }
+  .bw-mood.show { display:block; }
+
+  /* FILLERS */
+  .fillers-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .filler-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px 20px; cursor:pointer; transition:all 0.25s; }
+  .filler-card:hover { border-color:rgba(77,150,255,0.4); transform:translateY(-2px); }
+  .filler-german { font-family:'Playfair Display',serif; font-size:19px; font-weight:700; color:var(--accent4); }
+  .filler-english { font-size:13px; color:var(--muted); margin-top:4px; display:none; }
+  .filler-english.show { display:block; color:var(--accent2); }
+
+  /* PHRASES */
+  .phrases-grid { display:grid; gap:14px; }
+  .phrase-card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px 24px; cursor:pointer; transition:all 0.25s; position:relative; overflow:hidden; }
+  .phrase-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; border-radius:4px 0 0 4px; }
+  .phrase-card:nth-child(4n+1)::before { background:var(--accent1); }
+  .phrase-card:nth-child(4n+2)::before { background:var(--accent2); }
+  .phrase-card:nth-child(4n+3)::before { background:var(--accent3); }
+  .phrase-card:nth-child(4n+4)::before { background:var(--accent4); }
+  .phrase-card:hover { border-color:rgba(199,125,255,0.3); transform:translateX(4px); }
+  .phrase-german { font-family:'Playfair Display',serif; font-size:17px; font-weight:700; margin-bottom:4px; }
+  .phrase-english { font-size:14px; color:var(--muted); display:none; margin-top:6px; }
+  .phrase-english.show { display:block; color:var(--accent4); }
+  .phrase-tap { font-size:11px; color:rgba(255,255,255,0.2); letter-spacing:1px; text-transform:uppercase; }
+
+  /* MODAL */
+  .score-modal { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(10px); z-index:100; display:none; align-items:center; justify-content:center; }
+  .score-modal.show { display:flex; }
+  .score-inner { background:var(--card); border:1px solid var(--border); border-radius:28px; padding:44px; text-align:center; max-width:360px; width:90%; animation:popin 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes popin { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .score-emoji { font-size:52px; margin-bottom:14px; }
+  .score-title { font-family:'Playfair Display',serif; font-size:26px; margin-bottom:8px; }
+  .score-pts { font-size:48px; font-weight:900; color:var(--accent5); }
+  .score-text { color:var(--muted); margin:10px 0 20px; font-size:14px; }
+  .btn-restart { background:linear-gradient(135deg,#c77dff,#4d96ff); border:none; color:white; padding:14px 32px; border-radius:30px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; }
+
+  @media(max-width:500px) {
+    .mc-options { grid-template-columns:1fr; }
+    .wl-tile { width:40px; height:40px; font-size:17px; }
+    .wl-key { height:46px; min-width:28px; }
+    .wl-key.wide { min-width:44px; font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+
+<header>
+  <h1>Tindras German Crashcourse</h1>
+  <p class="subtitle">Hope you enjoy it 🇩🇪</p>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="showTab('flashcards',this)">✨ Flashcards</button>
+  <button class="tab-btn" onclick="showTab('multiplechoice',this)">🎯 Multiple Choice</button>
+  <button class="tab-btn" onclick="showTab('wordguess',this)">🟩 Word Guesser</button>
+  <button class="tab-btn" onclick="showTab('beautiful',this)">💜 Beautiful Words</button>
+  <button class="tab-btn" onclick="showTab('fillers',this)">💬 Filler Words</button>
+  <button class="tab-btn" onclick="showTab('phrases',this)">📜 Phrases</button>
+</nav>
+
+<main>
+
+  <!-- FLASHCARDS -->
+  <section class="section active" id="flashcards">
+    <h2 class="section-title">Flashcards</h2>
+    <p class="section-sub">Click any card to flip and reveal the meaning</p>
+    <div class="flip-hint">Tap a card to <span>flip it!</span></div>
+    <div class="cat-filters" id="cat-filters"></div>
+    <div class="fc-grid" id="fc-grid"></div>
+  </section>
+
+  <!-- MULTIPLE CHOICE -->
+  <section class="section" id="multiplechoice">
+    <h2 class="section-title">Multiple Choice</h2>
+    <p class="section-sub">See the German word — pick the right English meaning!</p>
+    <div class="mc-box">
+      <div class="pbar-wrap"><div class="pbar" id="mc-bar" style="width:0%"></div></div>
+      <div class="mc-label">What does this mean?</div>
+      <div class="mc-word" id="mc-word">—</div>
+      <div class="mc-pic" id="mc-pic"></div>
+      <div class="mc-options" id="mc-options"></div>
+      <div class="mc-fb" id="mc-fb"></div>
+      <div class="mc-nav">
+        <div class="mc-score" id="mc-score">Score: 0</div>
+        <button class="btn-next" id="mc-next" onclick="mcNext()">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORDLE GUESSER -->
+  <section class="section" id="wordguess">
+    <h2 class="section-title">Word Guesser</h2>
+    <p class="section-sub">Guess the German word — Wordle style! 🟩 Right spot · 🟨 Wrong spot · ⬛ Not in word</p>
+    <div class="wordle-wrap">
+      <div class="wl-header">
+        <div class="wl-emoji" id="wl-emoji">❓</div>
+        <div class="wl-label">The German word for:</div>
+        <div class="wl-clue" id="wl-clue">—</div>
+        <div class="wl-len" id="wl-len"></div>
+      </div>
+      <div class="wl-legend">
+        <div class="wl-li"><div class="ltile c"></div>Correct spot</div>
+        <div class="wl-li"><div class="ltile p"></div>Wrong spot</div>
+        <div class="wl-li"><div class="ltile a"></div>Not in word</div>
+      </div>
+      <div class="wl-progress" id="wl-progress"></div>
+      <div class="wl-grid" id="wl-grid"></div>
+      <div class="wl-msg" id="wl-msg"></div>
+      <button class="wl-next" id="wl-next" onclick="wlNext()">Next Word →</button>
+      <div class="wl-keyboard" id="wl-keyboard"></div>
+    </div>
+  </section>
+
+  <!-- BEAUTIFUL WORDS -->
+  <section class="section" id="beautiful">
+    <h2 class="section-title">Wunderschöne Wörter</h2>
+    <p class="section-sub">Beautiful German words. Click to reveal the meaning.</p>
+    <div class="bw-grid" id="bw-grid"></div>
+  </section>
+
+  <!-- FILLER WORDS -->
+  <section class="section" id="fillers">
+    <h2 class="section-title">Filler Words & Expressions</h2>
+    <p class="section-sub">The words that make you sound truly German. Tap to reveal meaning!</p>
+    <div class="fillers-grid" id="fillers-grid"></div>
+  </section>
+
+  <!-- PHRASES -->
+  <section class="section" id="phrases">
+    <h2 class="section-title">Redewendungen</h2>
+    <p class="section-sub">German proverbs. Tap each one to reveal the English meaning!</p>
+    <div class="phrases-grid" id="phrases-grid"></div>
+  </section>
+
+</main>
+
+<div class="score-modal" id="score-modal">
+  <div class="score-inner">
+    <div class="score-emoji" id="score-emoji">🎉</div>
+    <div class="score-title" id="score-title"></div>
+    <div class="score-pts" id="score-pts"></div>
+    <div class="score-text" id="score-text"></div>
+    <button class="btn-restart" id="score-restart" onclick="restartGame()">Play Again 🔁</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const fillerWords = [
+  {german:"Und so weiter",english:"And so on / etc.",emoji:"➡️"},
+  {german:"Mein Herr",english:"Sir / My Lord (formal)",emoji:"🎩"},
+  {german:"Na ja",english:"Well... / Kind of",emoji:"🤷"},
+  {german:"Ach so",english:"Oh I see! / Ah right!",emoji:"💡"},
+  {german:"Genau",english:"Exactly! / Precisely!",emoji:"✅"},
+  {german:"Eben",english:"Exactly / That's just how it is",emoji:"🙌"},
+  {german:"Na gut",english:"Alright then / Fine",emoji:"😌"},
+  {german:"Alles klar",english:"All good / Understood!",emoji:"👍"},
+  {german:"Na klar",english:"Of course! / Sure!",emoji:"😄"},
+  {german:"Ach komm",english:"Oh come on!",emoji:"🙄"},
+  {german:"Also",english:"So... / Well then...",emoji:"🤔"},
+  {german:"Tja",english:"Well... (sigh) / That's life",emoji:"😮‍💨"},
+  {german:"Doch",english:"Yes (contradicting a negative)",emoji:"↩️"},
+  {german:"Bitte schön",english:"Here you go / You're welcome",emoji:"🤝"},
+  {german:"Na dann",english:"Well then / Off you go",emoji:"🚪"},
+  {german:"Ganz genau",english:"Absolutely exactly / Spot on",emoji:"🎯"},
+  {german:"Wie bitte?",english:"Pardon? / Excuse me?",emoji:"👂"},
+  {german:"Moment mal",english:"Just a moment / Hold on",emoji:"✋"},
+  {german:"Pass auf",english:"Watch out / Pay attention",emoji:"⚠️"},
+  {german:"Komm schon",english:"Come on! / Let's go!",emoji:"💪"},
+];
+
+const beautifulWords = [
+  {german:"Schnuffi",english:"snygging",emoji:"💛",mood:"Your special word"},
+  {german:"Kuscheln",english:"To cuddle / snuggle",emoji:"🤗",mood:"Warmth"},
+  {german:"Geborgenheit",english:"Feeling of safety & belonging",emoji:"🏠",mood:"Security"},
+  {german:"Schmetterling",english:"Butterfly",emoji:"🦋",mood:"Wonder"},
+  {german:"Wunderbar",english:"Wonderful / Marvelous",emoji:"✨",mood:"Joy"},
+  {german:"Sehnsucht",english:"Deep longing / Yearning",emoji:"🌙",mood:"Longing"},
+  {german:"Sternstunde",english:"A golden, magical moment",emoji:"⭐",mood:"Magic"},
+  {german:"Zauberhaft",english:"Enchanting / Magical",emoji:"🪄",mood:"Magic"},
+  {german:"Butterweich",english:"Butter-soft / Incredibly gentle",emoji:"🧈",mood:"Softness"},
+  {german:"Gemütlichkeit",english:"Coziness, warmth & good vibes",emoji:"☕",mood:"Comfort"},
+  {german:"Augenweide",english:"A feast for the eyes",emoji:"👁️",mood:"Beauty"},
+  {german:"Eichhörnchen",english:"Squirrel (tongue twister!)",emoji:"🐿️",mood:"Cute"},
+  {german:"Fernweh",english:"Wanderlust / longing for far places",emoji:"🌍",mood:"Adventure"},
+];
+
+const phrases = [
+  {german:"Hochmut kommt vor dem Fall.",english:"Pride comes before a fall."},
+  {german:"Reden ist Silber, Schweigen ist Gold.",english:"Speech is silver, silence is gold."},
+  {german:"Wer zuerst kommt, mahlt zuerst.",english:"First come, first served."},
+  {german:"Alle Wege führen nach Rom.",english:"All roads lead to Rome."},
+  {german:"Aller guten Dinge sind drei.",english:"All good things come in threes."},
+  {german:"Besser spät als nie.",english:"Better late than never."},
+  {german:"Der Apfel fällt nicht weit vom Stamm.",english:"The apple doesn't fall far from the tree."},
+  {german:"Der frühe Vogel fängt den Wurm.",english:"The early bird catches the worm."},
+  {german:"Jeder ist seines Glückes Schmied.",english:"Every man is the architect of his own fortune."},
+  {german:"Lügen haben kurze Beine.",english:"Lies have short legs — they don't get you far."},
+  {german:"Übung macht den Meister.",english:"Practice makes perfect."},
+  {german:"Wer nicht wagt, der nicht gewinnt.",english:"Nothing ventured, nothing gained."},
+];
+
+const flashcardsAll = [
+  ...beautifulWords.map(w=>({german:w.german,english:w.english,emoji:w.emoji,cat:"Beautiful Words"})),
+  ...fillerWords.map(w=>({german:w.german,english:w.english,emoji:w.emoji,cat:"Filler Words"})),
+];
+const quizPool = [
+  ...fillerWords.map(w=>({german:w.german,english:w.english,emoji:w.emoji})),
+  ...beautifulWords.map(w=>({german:w.german,english:w.english,emoji:w.emoji})),
+];
+// Wordle pool: single words only
+const wordlePool = quizPool.filter(w=>!w.german.includes(' ') && !w.german.includes('?'));
+
+function shuffle(a){return[...a].sort(()=>Math.random()-0.5);}
+
+// TABS
+function showTab(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// FLASHCARDS
+function buildFlashcards(filter){
+  const grid=document.getElementById('fc-grid');grid.innerHTML='';
+  const data=filter==='All'?flashcardsAll:flashcardsAll.filter(c=>c.cat===filter);
+  data.forEach(item=>{
+    const card=document.createElement('div');card.className='fc-card';
+    card.innerHTML=`<div class="fc-inner"><div class="fc-front"><div class="fc-emoji">${item.emoji}</div><div class="fc-german">${item.german}</div><div class="fc-category">${item.cat}</div></div><div class="fc-back"><div class="fc-emoji">${item.emoji}</div><div class="fc-english">${item.english}</div><div class="fc-hint">${item.german}</div></div></div>`;
+    card.onclick=()=>card.classList.toggle('flipped');
+    grid.appendChild(card);
+  });
+}
+(function buildCatFilters(){
+  ['All','Beautiful Words','Filler Words'].forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='cat-btn'+(c==='All'?' active':'');btn.textContent=c;
+    btn.onclick=()=>{document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildFlashcards(c);};
+    document.getElementById('cat-filters').appendChild(btn);
+  });
+})();
+buildFlashcards('All');
+
+// MULTIPLE CHOICE
+let mcQ=[],mcIdx=0,mcScore=0,mcAnswered=false;
+function mcInit(){mcQ=shuffle(quizPool);mcIdx=0;mcScore=0;mcRender();}
+function mcRender(){
+  if(mcIdx>=mcQ.length){showScore('mc');return;}
+  const q=mcQ[mcIdx];
+  document.getElementById('mc-word').textContent=q.german;
+  document.getElementById('mc-pic').textContent=q.emoji||'';
+  document.getElementById('mc-bar').style.width=((mcIdx/mcQ.length)*100)+'%';
+  document.getElementById('mc-fb').textContent='';document.getElementById('mc-fb').className='mc-fb';
+  document.getElementById('mc-next').classList.remove('show');
+  mcAnswered=false;
+  const wrongs=shuffle(quizPool.filter(w=>w.german!==q.german)).slice(0,3);
+  const opts=shuffle([q,...wrongs]);
+  const cont=document.getElementById('mc-options');cont.innerHTML='';
+  opts.forEach(opt=>{
+    const btn=document.createElement('button');btn.className='mc-opt';btn.textContent=opt.english;
+    btn.onclick=()=>mcAnswer(btn,opt.english===q.english,q.english);
+    cont.appendChild(btn);
+  });
+}
+function mcAnswer(btn,correct,right){
+  if(mcAnswered)return;mcAnswered=true;
+  const fb=document.getElementById('mc-fb');
+  if(correct){btn.classList.add('correct');fb.textContent='✓ Wunderbar! Correct!';fb.className='mc-fb good';mcScore++;}
+  else{btn.classList.add('wrong');fb.textContent=`✗ The answer was: "${right}"`;fb.className='mc-fb bad';
+    document.querySelectorAll('.mc-opt').forEach(b=>{if(b.textContent===right)b.classList.add('correct');});}
+  document.querySelectorAll('.mc-opt').forEach(b=>b.disabled=true);
+  document.getElementById('mc-score').textContent=`Score: ${mcScore}`;
+  document.getElementById('mc-next').classList.add('show');
+}
+function mcNext(){mcIdx++;mcRender();}
+mcInit();
+
+// ===== WORDLE =====
+let wlWords=[],wlIdx=0,wlTarget='',wlMaxG=6,wlRow=0,wlTiles=[],wlDone=false,wlKeyMap={};
+
+const KB=[
+  ['Q','W','E','R','T','Z','U','I','O','P','Ü'],
+  ['A','S','D','F','G','H','J','K','L','Ö','Ä'],
+  ['ENTER','Y','X','C','V','B','N','M','ß','⌫']
+];
+
+function wlInit(){wlWords=shuffle(wordlePool);wlIdx=0;wlScore_=0;wlLoad();}
+
+function wlLoad(){
+  if(wlIdx>=wlWords.length){showScore('wl');return;}
+  const w=wlWords[wlIdx];
+  wlTarget=w.german.toUpperCase();
+  wlRow=0;wlTiles=[];wlDone=false;wlKeyMap={};
+  document.getElementById('wl-emoji').textContent=w.emoji||'❓';
+  document.getElementById('wl-clue').textContent=w.english;
+  document.getElementById('wl-len').textContent=wlTarget.length+' letters';
+  document.getElementById('wl-progress').textContent=`Word ${wlIdx+1} of ${wlWords.length} · Score: ${wlScore_}`;
+  document.getElementById('wl-msg').textContent='';document.getElementById('wl-msg').className='wl-msg';
+  document.getElementById('wl-next').classList.remove('show');
+  wlBuildGrid();wlBuildKB();
+}
+
+function wlBuildGrid(){
+  const g=document.getElementById('wl-grid');g.innerHTML='';
+  for(let r=0;r<wlMaxG;r++){
+    const row=document.createElement('div');row.className='wl-row';row.id='wlr'+r;
+    for(let c=0;c<wlTarget.length;c++){
+      const t=document.createElement('div');t.className='wl-tile';t.id=`wlt${r}_${c}`;row.appendChild(t);
+    }
+    g.appendChild(row);
+  }
+}
+
+function wlBuildKB(){
+  const kb=document.getElementById('wl-keyboard');kb.innerHTML='';
+  KB.forEach(row=>{
+    const re=document.createElement('div');re.className='wl-krow';
+    row.forEach(k=>{
+      const b=document.createElement('button');
+      b.className='wl-key'+(k==='ENTER'||k==='⌫'?' wide':'');
+      b.textContent=k;b.id='wlk_'+k;b.onclick=()=>wlKey(k);re.appendChild(b);
+    });
+    kb.appendChild(re);
+  });
+}
+
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('wordguess').classList.contains('active'))return;
+  if(e.key==='Backspace'){wlKey('⌫');}
+  else if(e.key==='Enter'){wlKey('ENTER');}
+  else if(e.key.length===1){
+    const ch=e.key.toUpperCase();
+    if(/[A-ZÄÖÜ]/.test(ch)||ch==='ß'.toUpperCase())wlKey(ch==='ẞ'?'ß':ch);
+    else if(ch==='ß'.toUpperCase())wlKey('ß');
+  }
+});
+
+function wlKey(k){
+  if(wlDone)return;
+  if(k==='⌫'){wlDel();}
+  else if(k==='ENTER'){wlSubmit();}
+  else if(wlTiles.length<wlTarget.length){wlAdd(k);}
+}
+function wlAdd(l){
+  wlTiles.push(l);
+  const t=document.getElementById(`wlt${wlRow}_${wlTiles.length-1}`);
+  t.textContent=l;t.classList.add('filled');
+}
+function wlDel(){
+  if(!wlTiles.length)return;
+  const t=document.getElementById(`wlt${wlRow}_${wlTiles.length-1}`);
+  t.textContent='';t.classList.remove('filled');wlTiles.pop();
+}
+function wlSubmit(){
+  if(wlTiles.length<wlTarget.length){
+    wlShake();wlMsg(`Need ${wlTarget.length} letters!`,'bad');return;
+  }
+  const guess=wlTiles.join('');
+  const result=wlScoreGuess(guess,wlTarget);
+  wlReveal(wlRow,result,guess,()=>{
+    wlUpdateKB(guess,result);
+    if(result.every(r=>r==='correct')){
+      wlScore_+=1;wlDone=true;
+      wlBounce(wlRow);
+      setTimeout(()=>wlMsg('🎉 Jawohl! Perfekt!','good'),500);
+      setTimeout(()=>document.getElementById('wl-next').classList.add('show'),1400);
+    } else if(wlRow>=wlMaxG-1){
+      wlDone=true;
+      setTimeout(()=>wlMsg(`The word was: ${wlTarget}`,'bad'),300);
+      setTimeout(()=>document.getElementById('wl-next').classList.add('show'),1200);
+    } else {wlRow++;wlTiles=[];}
+  });
+}
+// separate score var
+let wlScore_=0;
+function wlScoreGuess(guess,target){
+  const res=Array(target.length).fill('absent');
+  const ta=[...target],ga=[...guess];
+  ga.forEach((c,i)=>{if(c===ta[i]){res[i]='correct';ta[i]=null;ga[i]=null;}});
+  ga.forEach((c,i)=>{if(c===null)return;const ti=ta.indexOf(c);if(ti!==-1){res[i]='present';ta[ti]=null;}});
+  return res;
+}
+function wlReveal(row,result,guess,cb){
+  const delay=320;
+  result.forEach((state,i)=>{
+    setTimeout(()=>{
+      const t=document.getElementById(`wlt${row}_${i}`);
+      t.style.animationDelay=i*50+'ms';
+      setTimeout(()=>{t.dataset.state=state;},160);
+      if(i===result.length-1)setTimeout(cb,delay+200);
+    },i*delay);
+  });
+}
+function wlUpdateKB(guess,result){
+  const pri={correct:3,present:2,absent:1};
+  guess.split('').forEach((ch,i)=>{
+    const st=result[i];const cur=wlKeyMap[ch];
+    if(!cur||pri[st]>pri[cur]){wlKeyMap[ch]=st;const k=document.getElementById('wlk_'+ch);if(k)k.dataset.state=st;}
+  });
+}
+function wlShake(){
+  document.querySelectorAll(`#wlr${wlRow} .wl-tile`).forEach(t=>{t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');});
+}
+function wlBounce(row){
+  document.querySelectorAll(`#wlr${row} .wl-tile`).forEach((t,i)=>setTimeout(()=>t.classList.add('bounce'),i*80));
+}
+function wlMsg(m,cls){const e=document.getElementById('wl-msg');e.textContent=m;e.className='wl-msg '+cls;}
+function wlNext(){wlIdx++;wlLoad();}
+
+wlInit();
+
+// BEAUTIFUL WORDS
+(function(){
+  const g=document.getElementById('bw-grid');
+  beautifulWords.forEach(w=>{
+    const card=document.createElement('div');card.className='bw-card';
+    card.innerHTML=`<div class="bw-emoji">${w.emoji}</div><div class="bw-german">${w.german}</div><div class="bw-translation">${w.english}</div><div class="bw-mood">${w.mood}</div>`;
+    card.onclick=()=>{card.querySelector('.bw-translation').classList.toggle('show');card.querySelector('.bw-mood').classList.toggle('show');};
+    g.appendChild(card);
+  });
+})();
+
+// FILLER WORDS
+(function(){
+  const g=document.getElementById('fillers-grid');
+  fillerWords.forEach(w=>{
+    const card=document.createElement('div');card.className='filler-card';
+    card.innerHTML=`<div style="font-size:22px;margin-bottom:6px">${w.emoji}</div><div class="filler-german">${w.german}</div><div class="filler-english">${w.english}</div>`;
+    card.onclick=()=>card.querySelector('.filler-english').classList.toggle('show');
+    g.appendChild(card);
+  });
+})();
+
+// PHRASES
+(function(){
+  const g=document.getElementById('phrases-grid');
+  phrases.forEach(p=>{
+    const card=document.createElement('div');card.className='phrase-card';
+    card.innerHTML=`<div class="phrase-german">${p.german}</div><div class="phrase-english">${p.english}</div><div class="phrase-tap">tap to reveal ↓</div>`;
+    card.onclick=()=>{
+      card.querySelector('.phrase-english').classList.toggle('show');
+      card.querySelector('.phrase-tap').textContent=card.querySelector('.phrase-english').classList.contains('show')?'tap to hide ↑':'tap to reveal ↓';
+    };
+    g.appendChild(card);
+  });
+})();
+
+// SCORE MODAL
+let _activeGame='mc';
+function showScore(type){
+  _activeGame=type;
+  const total=type==='mc'?mcQ.length:wlWords.length;
+  const score=type==='mc'?mcScore:wlScore_;
+  const pct=Math.round((score/total)*100);
+  let emoji='😢',title='Keep practicing!';
+  if(pct>=90){emoji='🏆';title='Ausgezeichnet!';}
+  else if(pct>=70){emoji='🎉';title='Gut gemacht!';}
+  else if(pct>=50){emoji='👍';title='Not bad!';}
+  document.getElementById('score-emoji').textContent=emoji;
+  document.getElementById('score-title').textContent=title;
+  document.getElementById('score-pts').textContent=`${score}/${total}`;
+  document.getElementById('score-text').textContent=`You scored ${pct}%! ${pct>=70?'Übung macht den Meister! 🇩🇪':'Try again — du schaffst das!'}`;
+  document.getElementById('score-modal').classList.add('show');
+}
+function restartGame(){
+  document.getElementById('score-modal').classList.remove('show');
+  if(_activeGame==='mc')mcInit();else wlInit();
+}
+</script>
+</body>
+</html>
